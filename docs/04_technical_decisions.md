@@ -4,13 +4,13 @@
 
 VensaOS is the public product brand and is positioned as a feedback intelligence platform. It is not a literal operating system.
 
-The phrase “feedback inbox” may remain when it generically describes the workflow. Stable Base44 entities, function directories, database fields, API contracts, automation identifiers, routes, and tracking-token formats retain their existing technical names to avoid schema and migration risk.
+The phrase “feedback inbox” may remain when it generically describes the workflow. Function directories, database fields, API contracts, routes, and tracking-token formats keep their existing technical names.
 
 ## Technical Decisions
 
 **Document:** 4 of 4
 **Status:** Locked implementation contract
-**Last updated:** July 23, 2026
+**Last updated:** December 11, 2026 (VensaOS 2.0, Supabase)
 
 This document locks the *how*. Documents 01–03 own the *what* (product, design,
 flows). Where this document and 01–03 disagree on a mechanism, this document
@@ -21,7 +21,7 @@ wins. Do not expand product scope here.
 ## 1. Frontend Stack
 
 ```text
-Scaffold:        Official Base44 React/Vite template
+Scaffold:        Vite + React (existing app)
 Language:        TypeScript, strict mode
 Styling:         Tailwind CSS with the design tokens from document 02
 Components:      Radix / shadcn primitives, customized to the VensaOS design
@@ -32,13 +32,16 @@ Icons:           Lucide
 Client state:    Local component state and URL state first
 Global store:    No Zustand (or other global store) unless implementation reveals a concrete need
 AI validation:   Zod schemas with safe fallback
-Backend:         Base44 entities, functions, automations, auth, files, realtime
+Backend:         Supabase Free project `vensaos`: Postgres, Auth, Storage,
+                 Realtime, Edge Functions (Deno), pg_cron, pgvector
+Client:          supabase-js (`src/lib/supabase.ts`, `src/lib/api.ts`)
+Hosting:         Vercel (existing plan)
 ```
 
-Rationale: the official Base44 React template already provides a Vite React
-frontend, Tailwind styling, UI components, and a configured SDK client, which
-removes most scaffold decisions. Base44 requires Node 20.19+ and Deno for local
-backend functions.
+Rationale: one free Supabase project covers data, auth, files, realtime,
+functions and scheduling with standard Postgres security (RLS, grants,
+triggers). Local backend checks use PostgreSQL 16 + pgvector and Deno via
+`npx`; no Docker and no CI service are required.
 
 ---
 
@@ -101,7 +104,7 @@ Store the contributing factors in `priorityExplanation[]`.
 ## 5. Public Issue ID Strategy
 
 ```text
-Internal identity:   Base44 built-in entity ID (all relationships use this)
+Internal identity:   Postgres `uuid` primary key (all relationships use this)
 Public issue code:   FI- followed by 6 uppercase Crockford Base32 characters
 Example:             FI-7K2M9A
 ```
@@ -215,8 +218,9 @@ Competition MVP scope:
 - Project-level submission cooldown.
 - Optional Cloudflare Turnstile if time permits.
 
-Do not build a distributed rate-limiting platform. Document any Base44
-request-context limitation discovered during implementation.
+Rate limits are fixed-window counters in Postgres (`public.consume_rate_limit`)
+keyed by hashed client identity, project, tracking token, API key or owner.
+Do not build a distributed rate-limiting platform.
 
 ---
 
@@ -240,33 +244,74 @@ idempotent — re-running must not create duplicate links or inflate report coun
 
 ---
 
-## 12. Base44 Rules
+## 12. Supabase Rules
 
-- Use generated Base44 entity types; do not hand-maintain entity interfaces.
-- Use row-level and field-level security for project isolation.
+- Schema changes are SQL migrations in `supabase/migrations/`; regenerate
+  `src/lib/database.types.ts`; do not hand-maintain row interfaces.
+- Use RLS and column grants for project isolation (owner or team member).
 - Use service-role access only inside trusted backend functions.
 - Recheck authorization inside every privileged function.
 - Keep `process-feedback` idempotent.
 - Preserve immutable activity history.
 - Store private file references, not permanent public URLs.
-- Test hosted function execution after deployment. Free runtime does **not**
-  require Base44 Workflows; see `docs/free-runtime-architecture.md`.
+- Browsers receive short-lived signed URLs only.
+- Test hosted function execution after deployment; see
+  `docs/free-runtime-architecture.md`.
 
 ---
 
-## 13. Local vs Deployed Base44 Behavior
+## 13. Local vs Deployed Behavior
 
-| Capability | Local `base44 dev` | Deployed free runtime |
+| Capability | Local checks | Deployed (Supabase Free) |
 |---|---|---|
-| Entities (in-memory DB) | Yes (clears on stop) | Yes (persistent) |
-| Functions | Yes (reload) | Yes |
-| File uploads | Yes | Yes |
-| Email/password auth | Yes | Yes |
-| Realtime subscriptions | Yes | Yes |
-| Base44 Workflows / legacy automations | **Not used** | **Not used** |
-| Immediate `submit-feedback` processing | Yes | Yes |
-| Activity-driven `run-free-maintenance` | Call directly | Owner page / Settings |
+| Schema, RLS, triggers | PostgreSQL 16 + pgvector (`npm run db:test:reset`) | Postgres 17 |
+| Edge Functions | `npm run test:functions` (Deno, mocked AI and email) | Deployed functions |
+| Auth, Storage, Realtime | Stubbed schemas in `supabase/tests/local-supabase-stub.sql` | Real services |
+| Scheduled jobs | Handlers called directly in tests | `pg_cron` + `pg_net`, needs Vault secrets |
+| Embeddings | Deterministic hashing embedder | `gte-small` |
+| Paid AI / email | Never called | Off until approved |
 
-Core processing is invoked directly from `submit-feedback` and owner retry.
-Scheduled queue/digest workers remain callable but are orchestrated by
-`run-free-maintenance` on owner activity rather than paid Workflows.
+Core processing is invoked directly from submit/ingest and owner retry;
+`process-pending-feedback` retries anything left behind.
+
+---
+
+## 14. Vensa Intelligence (2.0)
+
+All AI goes through `LlmAdapter` wrapped by `createIntelligence`, which adds
+per-task routing, budget checks and the `ai_runs` ledger. Every task validates
+output with Zod and has a deterministic fallback.
+
+| Task | Effort | Max output tokens | Output schema |
+|---|---|---|---|
+| `classification` | low | 2000 | §6 |
+| `duplicate_decision` | low | 1500 | §7 |
+| `screenshot_analysis` | low | 1500 | visible text, error messages, UI area |
+| `clarification` | low | 800 | `{ question }` or none |
+| `engineering_brief` | medium | 3000 | brief sections |
+| `ask` | medium | 2000 | `{ answer, citedIssueIds[] }` (citations filtered to context) |
+| `insights` | medium | 3000 | narrative only; insights are computed |
+| `weekly_report` | medium | 3000 | `{ narrative }` |
+
+Default model: Claude Haiku 5.5 for every task; `AI_ROUTE_OVERRIDES` may change a
+route. Budgets: `AI_DAILY_BUDGET_USD` (0.5), `AI_MONTHLY_BUDGET_USD` (5),
+`AI_PROJECT_DAILY_BUDGET_USD` (0.2). `AI_PROVIDER_ENABLED=false` by default.
+Reporter text is always wrapped as untrusted input.
+
+Retrieval: candidates are ranked by reciprocal rank fusion over heuristics,
+full-text (`issue_search`) and `gte-small` embeddings (384 dims, pgvector).
+Owner corrections become per-project learned signals.
+
+Regressions: a report auto-grouped into a resolved issue reopens it
+(`regression_count`, `last_regression_at`, activity `regression_detected`).
+
+External access:
+
+- Ingestion API and widget: project API keys `vsk_…`, stored as SHA-256 hashes.
+- MCP server (`/functions/v1/mcp`): read-only tools `search_issues`, `get_issue`,
+  `list_priority_issues`, `get_insights`; same API keys; rate-limited per key.
+- GitHub: owner-stored token encrypted with `INTEGRATION_ENCRYPTION_KEY`.
+
+Teams: `project_members` (role `member`) and single-use, hashed, 7-day
+`project_invitations`. Members read and triage; settings, integrations, keys,
+team, notifications and deletion stay owner-only.

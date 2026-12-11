@@ -1,7 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { parse } from 'jsonc-parser';
 
 const ORIGIN = 'https://vensaos.com';
 
@@ -9,7 +8,7 @@ function read(root, file) { return readFileSync(resolve(root, file), 'utf8'); }
 
 export function validateOfficialDomainConfiguration(root = process.cwd()) {
   const errors = [];
-  const configuration = read(root, 'base44/shared/configuration.ts');
+  const configuration = read(root, 'supabase/functions/_shared/configuration.ts');
   if (!configuration.includes(`CANONICAL_APP_ORIGIN = "${ORIGIN}"`)) errors.push('Canonical origin constant is not the approved apex domain.');
   if (!configuration.includes('SECONDARY_APP_ORIGIN = "https://www.vensaos.com"')) errors.push('Secondary redirect domain is not documented in the origin policy.');
   const env = read(root, '.env.example');
@@ -26,10 +25,10 @@ export function validateOfficialDomainConfiguration(root = process.cwd()) {
   if (!sitemap.includes(`<loc>${ORIGIN}/</loc>`) || !sitemap.includes(`<loc>${ORIGIN}/demo</loc>`) || /\/app\/|\/track\/|\/f\//.test(sitemap)) errors.push('Sitemap contains missing or unsafe routes.');
   const index = read(root, 'index.html');
   for (const required of ['__APP_BASE_URL__/','__APP_BASE_URL__/og-image.png','content="__ROBOTS__"']) if (!index.includes(required)) errors.push(`index.html metadata template is missing ${required}`);
-  const base44Config = parse(read(root, 'base44/config.jsonc'));
-  if (base44Config?.site?.outputDirectory !== './dist') errors.push('Base44 output directory changed from ./dist.');
+  const supabaseConfig = read(root, 'supabase/config.toml');
+  if (!supabaseConfig.includes('project_id = "vensaos"')) errors.push('supabase/config.toml must target the single vensaos project.');
   const docs = read(root, 'docs/vercel-domain-setup.md');
-  for (const required of ['vensaos.com','www.vensaos.com','www.vensaos.com` → `https://vensaos.com','Base44 backend']) if (!docs.includes(required)) errors.push(`Vercel domain documentation is missing ${required}`);
+  for (const required of ['vensaos.com','www.vensaos.com','www.vensaos.com` → `https://vensaos.com','Supabase backend']) if (!docs.includes(required)) errors.push(`Vercel domain documentation is missing ${required}`);
   return errors;
 }
 
@@ -39,7 +38,7 @@ export function validateProductionOutput(root = process.cwd()) {
   if (!existsSync(indexPath)) return ['dist/index.html is missing.'];
   const index = readFileSync(indexPath,'utf8');
   for (const required of [`rel="canonical" href="${ORIGIN}/"`,`property="og:url" content="${ORIGIN}/"`,`property="og:image" content="${ORIGIN}/og-image.png"`,`name="twitter:image" content="${ORIGIN}/og-image.png"`,'application/ld+json','"@type":"Organization"','"@type":"WebSite"']) if (!index.includes(required)) errors.push(`Production metadata is missing ${required}`);
-  if (/localhost|127\.0\.0\.1|\.vercel\.app|feedback-inbox[^"'\s<]*\.base44\.app|www\.vensaos\.com/.test(index)) errors.push('Production HTML contains a forbidden public origin.');
+  if (/localhost|127\.0\.0\.1|\.vercel\.app|feedback-inbox|www\.vensaos\.com/.test(index)) errors.push('Production HTML contains a forbidden public origin.');
   const routeShells = [
     { file: 'dist/demo/index.html', title: 'Demo — VensaOS', canonical: `${ORIGIN}/demo` },
     { file: 'dist/privacy/index.html', title: 'Privacy Policy — VensaOS', canonical: `${ORIGIN}/privacy` },

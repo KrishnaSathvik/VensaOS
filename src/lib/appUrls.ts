@@ -1,4 +1,4 @@
-import { buildAppUrl, buildOwnerIssueUrl, buildPublicBoardUrl, buildSameOriginReturnUrl, buildTrackingUrl } from '../../base44/shared/configuration';
+import { buildAppUrl, buildOwnerIssueUrl, buildPublicBoardUrl, buildSameOriginReturnUrl, buildTrackingUrl } from '../../supabase/functions/_shared/configuration';
 
 export interface BrowserUrlRuntime { development: boolean; currentOrigin: string }
 

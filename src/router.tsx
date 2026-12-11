@@ -19,7 +19,10 @@ const NotFoundPage = lazy(() => import('@/pages/NotFoundPage').then(module => ({
 const OwnerOverviewPage = lazy(() => import('@/pages/OwnerOverviewPage').then(module => ({ default: module.OwnerOverviewPage })));
 const PlaceholderWorkspacePage = lazy(() => import('@/pages/PlaceholderWorkspacePage').then(module => ({ default: module.PlaceholderWorkspacePage })));
 const OwnerInboxPage = lazy(() => import('@/pages/OwnerInboxPage').then(module => ({ default: module.OwnerInboxPage })));
+const OwnerIntegrationsPage = lazy(() => import('@/pages/OwnerIntegrationsPage').then(module => ({ default: module.OwnerIntegrationsPage })));
 const OwnerResolvedPage = lazy(() => import('@/pages/OwnerResolvedPage').then(module => ({ default: module.OwnerResolvedPage })));
+const JoinInvitationRedirect = lazy(() => import('@/pages/JoinTeamPage').then(module => ({ default: module.JoinInvitationRedirect })));
+const AcceptInvitationPage = lazy(() => import('@/pages/JoinTeamPage').then(module => ({ default: module.AcceptInvitationPage })));
 const PrivacyPage = lazy(() => import('@/pages/PrivacyPage').then(module => ({ default: module.PrivacyPage })));
 const TermsPage = lazy(() => import('@/pages/TermsPage').then(module => ({ default: module.TermsPage })));
 const SecurityPage = lazy(() => import('@/pages/SecurityPage').then(module => ({ default: module.SecurityPage })));
@@ -48,8 +51,11 @@ export const router = createBrowserRouter([
       { path: 'issues/:issueId', element: ownerView(<OwnerIssueDetailPage />,'Issues') },
       { path: 'resolved', element: ownerView(<OwnerResolvedPage />,'Resolved') },
       { path: 'settings', element: ownerView(<PlaceholderWorkspacePage />,'Settings') },
+      { path: 'integrations', element: ownerView(<OwnerIntegrationsPage />,'Integrations') },
+      { path: 'join', element: ownerView(<AcceptInvitationPage />,'Join a Project') },
     ],
   },
+  { path: '/join', element: publicView(<JoinInvitationRedirect />,'Join a Project'), errorElement: <RouteError /> },
   { path: '/f/:projectSlug', element: publicView(<PublicPortalPage />,'Submit Feedback'), errorElement: <RouteError /> },
   { path: '/track/:token', element: publicView(<TrackingPage />,'Track Your Feedback','Use a private link to follow a feedback report.'), errorElement: <RouteError /> },
   { path: '*', element: publicView(<NotFoundPage />), errorElement: <RouteError /> },

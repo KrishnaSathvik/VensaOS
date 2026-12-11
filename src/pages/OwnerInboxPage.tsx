@@ -159,7 +159,7 @@ function ReportRow({ submission, data, selected, onSelect }: { submission: Intel
     >
       <div className="flex items-center justify-between gap-3">
         <span className="fi-mono text-[9px] uppercase text-ink-faint">
-          {typeLabel(submission.type)} · {formatTime(latestReply?.created_at ?? submission.created_at ?? submission.created_date)}
+          {typeLabel(submission.type)} · {formatTime(latestReply?.created_at ?? submission.created_at)}
         </span>
         <span className="flex items-center gap-2">
           {latestReply && !latestReply.is_read_by_owner && (
@@ -390,7 +390,7 @@ function ReportDetail({ submission, data }: { submission: IntelligenceSubmission
                 <Fact label="Screen" value={dimension(submission.screen_width, submission.screen_height)} />
                 <Fact label="Viewport" value={dimension(submission.viewport_width, submission.viewport_height)} />
                 <Fact label="Page" value={submission.page_url} />
-                <Fact label="Submitted" value={formatTime(submission.created_at ?? submission.created_date)} />
+                <Fact label="Submitted" value={formatTime(submission.created_at)} />
               </div>
             ) : (
               <p className="flex items-center gap-2 text-xs text-ink-faint">

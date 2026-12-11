@@ -1,31 +1,26 @@
-export interface FrontendRuntimeConfig { appId: string; serverUrl?: string; }
-const LINKED_APP_ID = '6a627102d65aedec9330ed4c';
-/** Matches @base44/sdk createClient default serverUrl. Required as appBaseUrl so OAuth/logout do not hit the custom frontend origin. */
-export const BASE44_HOSTED_BACKEND_ORIGIN = 'https://base44.app';
+export interface FrontendRuntimeConfig { supabaseUrl: string; supabasePublishableKey: string; }
+
+/** The single `vensaos` Supabase project. Both values are public by design; RLS and Edge Functions enforce access. */
+export const LINKED_SUPABASE_URL = 'https://lawtqzgithbdfgxhxufd.supabase.co';
+export const LINKED_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_cEQ79wixZJ2jombZfvI9XA_CLSDWYic';
 
 function isLocalUrl(value: string) { try { const url = new URL(value); return ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname); } catch { return false; } }
 
-export function validateFrontendConfig(input: { appId?: string; injectedServerUrl?: string; development: boolean }): FrontendRuntimeConfig {
-  const appId = input.appId?.trim();
-  if (!appId) throw new Error('Base44 app identity is missing.');
-  if (!input.development) {
-    if (input.injectedServerUrl) throw new Error('Production Base44 SDK requests cannot use a server override.');
-    return { appId };
+export function validateFrontendConfig(input: { supabaseUrl?: string; publishableKey?: string; development: boolean }): FrontendRuntimeConfig {
+  const supabaseUrl = input.supabaseUrl?.trim();
+  const supabasePublishableKey = input.publishableKey?.trim();
+  if (!supabaseUrl || !supabasePublishableKey) throw new Error('Supabase configuration is missing.');
+  let url: URL;
+  try { url = new URL(supabaseUrl); } catch { throw new Error('Supabase URL is invalid.'); }
+  if (url.protocol !== 'https:' && !(input.development && isLocalUrl(supabaseUrl))) {
+    throw new Error('Supabase URL must use HTTPS outside local development.');
   }
-  const serverUrl = input.injectedServerUrl || 'http://localhost:4400';
-  if (!isLocalUrl(serverUrl)) throw new Error('Local development must use a localhost Base44 backend.');
-  return { appId, serverUrl };
-}
-
-export function createBase44ClientOptions(config: FrontendRuntimeConfig) {
-  if (config.serverUrl) {
-    return { appId: config.appId, serverUrl: config.serverUrl, appBaseUrl: config.serverUrl };
-  }
-  return { appId: config.appId, appBaseUrl: BASE44_HOSTED_BACKEND_ORIGIN };
+  if (supabasePublishableKey.startsWith('sb_secret_')) throw new Error('A secret key must never be shipped to the browser.');
+  return { supabaseUrl: url.origin, supabasePublishableKey };
 }
 
 export const frontendRuntimeConfig = validateFrontendConfig({
-  appId: import.meta.env.VITE_BASE44_APP_ID ?? LINKED_APP_ID,
-  injectedServerUrl: import.meta.env.VITE_BASE44_APP_BASE_URL,
+  supabaseUrl: import.meta.env.VITE_SUPABASE_URL ?? LINKED_SUPABASE_URL,
+  publishableKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? LINKED_SUPABASE_PUBLISHABLE_KEY,
   development: import.meta.env.DEV,
 });

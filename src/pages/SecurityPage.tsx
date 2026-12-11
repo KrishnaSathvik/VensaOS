@@ -5,7 +5,7 @@ export function SecurityPage() {
     <LegalDocumentLayout
       eyebrow="Trust"
       title="Security & Data Handling"
-      updated="July 28, 2026"
+      updated="December 11, 2026"
     >
       <LegalSection title="What this page is">
         <p>
@@ -20,7 +20,7 @@ export function SecurityPage() {
 
       <LegalSection title="Owner authentication">
         <p>
-          Owner workspaces require Base44 authentication. Unauthenticated visitors cannot access
+          Owner workspaces require Supabase Auth sign-in, and database row-level security limits every owner to their own projects. Unauthenticated visitors cannot access
           Overview, Inbox, Issues, Resolved, or Settings.
         </p>
       </LegalSection>
@@ -51,7 +51,8 @@ export function SecurityPage() {
 
       <LegalSection title="AI processing boundaries">
         <p>
-          Classification and grouping assistance may call Base44-managed AI. That path is designed
+          Classification and grouping assistance may call Anthropic’s Claude models when AI assistance
+          is enabled. That path is designed
           so the model does not receive reporter email, raw tracking tokens, signed URLs, or private
           file URIs. AI suggestions are validated; when AI fails or returns invalid output,
           deterministic fallback keeps accepted submissions flowing without inventing unsupported

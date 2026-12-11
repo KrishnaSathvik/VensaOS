@@ -1,6 +1,6 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Archive, Inbox, LayoutGrid, LogOut, Settings, SquareKanban } from 'lucide-react';
-import { base44 } from '@/api/base44Client';
+import { Archive, Inbox, LayoutGrid, LogOut, Plug, Settings, SquareKanban } from 'lucide-react';
+import { supabase } from '@/api/supabaseClient';
 import { useCurrentUser } from '@/lib/useCurrentUser';
 import { useFreeMaintenance } from '@/lib/useFreeMaintenance';
 import { useOwnerRealtime } from '@/lib/useOwnerRealtime';
@@ -137,14 +137,16 @@ export function AppLayout() {
           ))}
         </nav>
         <div className="mt-auto border-t border-line p-3">
+          <NavItem to="/app/integrations" label="Integrations" icon={Plug} />
           <NavItem to="/app/settings" label="Settings" icon={Settings} />
           <button
             type="button"
             onClick={() =>
               void (async () => {
                 await clearOwnerSnapshots(user.email);
+                await supabase.auth.signOut();
                 queryClient.clear();
-                await base44.auth.logout('/');
+                window.location.assign('/');
               })()
             }
             className="mt-1 flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-sm text-ink-muted hover:bg-surface-subtle hover:text-ink"

@@ -4,7 +4,7 @@ import {
   SIGNED_URL_TTL_SECONDS,
   attachmentAccessRemainingFreshMs,
   isAttachmentAccessStale,
-} from '../../base44/shared/attachment-security';
+} from '../../supabase/functions/_shared/attachment-security';
 import type { AttachmentAccess } from '@/lib/types';
 
 export {

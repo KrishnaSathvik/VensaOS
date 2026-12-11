@@ -86,7 +86,9 @@ Private token link:
 │   ├── /issues
 │   ├── /issues/:issueId
 │   ├── /resolved
-│   └── /settings
+│   ├── /integrations       (widget, GitHub, API keys, MCP; owner-only)
+│   ├── /join               (accepts a pending team invitation)
+│   └── /settings           (includes Team)
 │       ├── /general
 │       ├── /portal
 │       └── /notifications
@@ -95,14 +97,16 @@ Private token link:
 │   ├── /feature
 │   ├── /general
 │   └── /submitted/:submissionId
-└── /track/:token
+├── /track/:token
+└── /join                   (public; stores invite token, sends to /app/join)
 ```
 
 Route behavior:
 
 - `/f/:projectSlug` is public.
 - `/track/:token` is public but token-protected.
-- `/app/*` requires owner authentication.
+- `/app/*` requires authentication; owners and team members both enter.
+- Members do not see owner-only settings, integrations or danger zone.
 - Preserve the intended owner route through authentication.
 - Invalid public slug uses a branded not-found state, not the owner 404 page.
 
@@ -193,7 +197,7 @@ Secondary CTA:
 
 ### Screen 5.2 — Sign up
 
-Use Base44 authentication.
+Use Supabase Auth (email and password).
 
 Keep the page minimal:
 
@@ -458,10 +462,12 @@ flowchart TD
 ### Overview content order
 
 1. Attention headline
-2. Critical/high issues
-3. Pending grouping decisions
-4. Live processing
-5. Recently resolved
+2. Intelligence: Ask Vensa and this week's insights (regressions, spikes,
+   stale high-priority issues, waiting reporters, pending reviews)
+3. Critical/high issues
+4. Pending grouping decisions
+5. Live processing
+6. Recently resolved
 
 ### Empty overview
 
@@ -755,7 +761,7 @@ sequenceDiagram
     actor Owner
     participant UI as Issue Detail
     participant Function as update-issue-status
-    participant DB as Base44 Entities
+    participant DB as Postgres
     participant Realtime as Subscription
     participant Notify as Email Integration
     actor Reporter
@@ -932,8 +938,8 @@ Mobile requirements:
 
 ```mermaid
 sequenceDiagram
-    participant Backend as Base44 Function
-    participant DB as Entity Store
+    participant Backend as Edge Function
+    participant DB as Postgres
     participant Sub as Realtime Subscription
     participant Store as Client State
     participant UI as Owner UI
@@ -1071,8 +1077,8 @@ Several screens share one route and shell. The competition does not require 20 i
 
 ### Day 1 — Foundation and public form
 
-- Create fresh Base44 project.
-- Define core entities.
+- Create the Supabase project.
+- Define core tables, RLS and grants.
 - Set up owner authentication.
 - Create project onboarding.
 - Build public portal and text submission.
@@ -1334,7 +1340,7 @@ journey
       Describes a problem: 5: Reporter
       Adds a screenshot: 4: Reporter
       Submits without an account: 5: Reporter
-    section Base44 backend
+    section Supabase backend
       Validates and stores report: 5: System
       Classifies the feedback: 5: System
       Finds related issues: 5: System
@@ -1370,4 +1376,4 @@ The first milestone is not a landing page.
 
 The first milestone is:
 
-> A real public report enters Base44, becomes an issue, appears in the owner interface, is resolved, and updates a private reporter tracking page.
+> A real public report enters Supabase, becomes an issue, appears in the owner interface, is resolved, and updates a private reporter tracking page.

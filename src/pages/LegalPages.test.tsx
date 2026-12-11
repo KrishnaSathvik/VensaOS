@@ -13,7 +13,7 @@ test('privacy policy covers collection, AI, and no-sale disclosures', () => {
   );
   expect(screen.getByRole('heading', { name: 'Privacy Policy' })).toBeVisible();
   expect(screen.getAllByText(/We do not sell personal information/i).length).toBeGreaterThan(0);
-  expect(screen.getByText(/Base44-managed AI/i)).toBeVisible();
+  expect(screen.getByText(/processed by Anthropic’s Claude models through the Anthropic API/i)).toBeVisible();
   expect(screen.getByText(/does not independently make final product decisions/i)).toBeVisible();
   expect(screen.getByText(/raw tracking token is not stored directly/i)).toBeVisible();
 });

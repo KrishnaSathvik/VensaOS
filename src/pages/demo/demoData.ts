@@ -63,7 +63,7 @@ export const DEMO_ISSUE = {
   productArea: 'Mobile chat',
   reproducibility: 'confirmed',
   coreWorkflow: 'Blocked',
-  analysisMethod: 'Base44 managed InvokeLLM',
+  analysisMethod: 'Claude classification with validated output',
   confidence: '86%',
   lastSeen: 'Today',
   priorityReasons: [

@@ -1,27 +1,13 @@
-import type { EntityRecord } from '@base44/sdk';
+import type { Tables } from '@/lib/database.types';
 
-// Full record types (schema fields + server-injected id/created_date/created_by),
-// sourced from the Base44-generated EntityTypeRegistry augmentation.
-export type Project = EntityRecord['Project'];
-export type FeedbackSubmission = EntityRecord['FeedbackSubmission'];
-export type Issue = EntityRecord['Issue'];
-export type IssueReport = EntityRecord['IssueReport'];
-export type ActivityEvent = EntityRecord['ActivityEvent'];
-export type FeedbackAttachment = EntityRecord['FeedbackAttachment'];
-export type IssueStatus = 'unreviewed' | 'needs_info' | 'open' | 'planned' | 'in_progress' | 'testing' | 'resolved' | 'reopened' | 'duplicate' | 'dismissed';
-export type ResolutionConfirmationStatus = 'not_requested' | 'pending' | 'confirmed' | 'not_fixed';
+/** Database rows as the UI sees them: SQL nulls become `undefined` at the API boundary (see `fromRow`). */
+export type Entity<T> = { [K in keyof T]: null extends T[K] ? Exclude<T[K], null> | undefined : T[K] };
 
-export interface NotificationProjectSettings {
-  notification_delivery_enabled?: boolean;
-  critical_alerts_enabled?: boolean;
-  owner_reply_alerts_enabled?: boolean;
-  reporter_status_emails_enabled?: boolean;
-  daily_digest_enabled?: boolean;
-  daily_digest_include_empty?: boolean;
-  digest_timezone?: string;
-  digest_hour_local?: number;
-  maintenance_last_attempt_at?: string;
-  maintenance_last_success_at?: string;
+export type FeedbackCategory = 'ui_ux' | 'functionality' | 'performance' | 'authentication' | 'data' | 'content' | 'other';
+export type Severity = 'critical' | 'high' | 'medium' | 'low';
+
+export type Project = Omit<Entity<Tables<'projects'>>, 'feedback_types_enabled' | 'maintenance_last_summary'> & {
+  feedback_types_enabled: FeedbackType[];
   maintenance_last_summary?: {
     processed?: number;
     failed?: number;
@@ -29,8 +15,33 @@ export interface NotificationProjectSettings {
     digestsQueued?: number;
     emailDeliveryDisabled?: boolean;
   };
-}
-export type NotificationProject = Project & NotificationProjectSettings;
+};
+export type FeedbackSubmission = Omit<Entity<Tables<'feedback_submissions'>>, 'type' | 'processing_status'> & {
+  type: FeedbackType;
+  processing_status: 'pending' | 'processing' | 'completed' | 'failed';
+};
+export type Issue = Omit<Entity<Tables<'issues'>>, 'status' | 'severity' | 'resolution_confirmation_status'> & {
+  status: IssueStatus;
+  severity: Severity;
+  resolution_confirmation_status: ResolutionConfirmationStatus;
+};
+export type IssueReport = Omit<Entity<Tables<'issue_reports'>>, 'grouping_method' | 'review_status'> & {
+  grouping_method: 'manual_initial' | 'automatic' | 'suggested' | 'manual';
+  review_status: 'accepted' | 'pending' | 'rejected';
+};
+export type ActivityEvent = Omit<Entity<Tables<'activity_events'>>, 'actor_type' | 'metadata'> & {
+  actor_type: 'reporter' | 'owner' | 'system';
+  metadata?: Record<string, unknown>;
+};
+/** Browser roles are never granted `storage_path`; files are reached through signed URLs only. */
+export type FeedbackAttachment = Omit<Entity<Tables<'feedback_attachments'>>, 'storage_path' | 'mime_type' | 'upload_status'> & {
+  mime_type: 'image/png' | 'image/jpeg' | 'image/webp';
+  upload_status: 'pending' | 'completed' | 'failed' | 'deleted';
+};
+export type IssueStatus = 'unreviewed' | 'needs_info' | 'open' | 'planned' | 'in_progress' | 'testing' | 'resolved' | 'reopened' | 'duplicate' | 'dismissed';
+export type ResolutionConfirmationStatus = 'not_requested' | 'pending' | 'confirmed' | 'not_fixed';
+
+export type NotificationProject = Project;
 
 export interface NotificationDelivery {
   id: string;
@@ -41,7 +52,7 @@ export interface NotificationDelivery {
   activity_event_id?: string;
   reporter_message_id?: string;
   recipient_type: 'owner' | 'reporter';
-  template_key: 'owner_critical_issue' | 'owner_reporter_reply' | 'reporter_information_requested' | 'reporter_status_update' | 'reporter_issue_resolved' | 'reporter_issue_reopened' | 'owner_daily_digest';
+  template_key: 'owner_critical_issue' | 'owner_reporter_reply' | 'reporter_information_requested' | 'reporter_status_update' | 'reporter_issue_resolved' | 'reporter_issue_reopened' | 'owner_daily_digest' | 'owner_weekly_intelligence';
   channel: 'email';
   dedupe_key: string;
   status: 'pending' | 'sending' | 'sent' | 'failed' | 'skipped' | 'dead_letter';
@@ -52,7 +63,6 @@ export interface NotificationDelivery {
   last_error_code?: string;
   last_error_message?: string;
   created_at?: string;
-  created_date?: string;
 }
 
 export type WorkflowIssue = Issue & {
@@ -79,13 +89,12 @@ export interface ReporterMessage {
   issue_id: string;
   sender_type: 'owner' | 'reporter' | 'system';
   sender_user_id?: string;
-  message_type: 'request_information' | 'reporter_follow_up' | 'public_update' | 'resolution_note' | 'resolution_confirmation' | 'reopen_explanation';
+  message_type: 'request_information' | 'reporter_follow_up' | 'public_update' | 'resolution_note' | 'resolution_confirmation' | 'reopen_explanation' | 'clarification_question';
   body: string;
   visibility: 'public' | 'internal';
   is_read_by_owner?: boolean;
   is_read_by_reporter?: boolean;
   created_at?: string;
-  created_date?: string;
 }
 
 export interface DuplicateSuggestion {
@@ -103,7 +112,6 @@ export interface DuplicateSuggestion {
   reviewed_by?: string;
   reviewed_at?: string;
   created_at?: string;
-  created_date?: string;
 }
 
 export type IntelligenceSubmission = FeedbackSubmission & {

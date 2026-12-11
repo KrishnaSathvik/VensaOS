@@ -19,10 +19,6 @@ playwright-report/
 .DS_Store
 *.swp
 
-# Base44
-.app.json*
-.types/
-
 # Vercel
 .vercel
 

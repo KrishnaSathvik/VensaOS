@@ -4,7 +4,7 @@ import { expect, test, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { AuthPanel } from '@/app/AuthPanel';
 
-vi.mock('@/api/base44Client', () => ({ base44: { auth: { loginViaEmailPassword: vi.fn(), register: vi.fn(), verifyOtp: vi.fn() } } }));
+vi.mock('@/api/supabaseClient', async () => (await import('@/test/supabaseMock')).supabaseModuleMock());
 
 test('brands sign-in and registration as VensaOS workspace entry', () => {
   render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><AuthPanel /></MemoryRouter></QueryClientProvider>);

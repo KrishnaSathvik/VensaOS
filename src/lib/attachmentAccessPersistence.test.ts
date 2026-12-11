@@ -15,9 +15,9 @@ test('signed URLs are absent from persistent storage and offline caches', () => 
   expect(query).not.toMatch(/persist|localStorage|indexedDB/);
   expect(queryClient.getDefaultOptions().queries?.gcTime === undefined || typeof queryClient.getDefaultOptions().queries?.gcTime === 'number').toBe(true);
 
-  // Workbox may CacheFirst same-origin static images only; Base44 hosts stay NetworkOnly.
+  // Workbox may CacheFirst same-origin static images only; Supabase hosts stay NetworkOnly.
   expect(vite).toMatch(/sameOrigin && request\.destination === 'image'/);
-  expect(vite).toMatch(/base44\.app/);
+  expect(vite).toMatch(/supabase\.co/);
   expect(vite).toMatch(/NetworkOnly/);
   expect(vite).not.toMatch(/signedUrl|signed_url|CreateFileSignedUrl/);
 });

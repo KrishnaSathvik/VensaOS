@@ -2,31 +2,15 @@ import { renderHook } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { ReactNode } from 'react';
-import { useOwnerRealtime } from '@/lib/useOwnerRealtime';
+import { REALTIME_TABLES, useOwnerRealtime } from '@/lib/useOwnerRealtime';
+import { supabase } from '@/api/supabaseClient';
 
-const { subscribe, unsubscribe } = vi.hoisted(() => {
-  const unsubscribeFn = vi.fn();
-  const subscribeFn = vi.fn(() => unsubscribeFn);
-  return { subscribe: subscribeFn, unsubscribe: unsubscribeFn };
-});
+vi.mock('@/api/supabaseClient', async () => (await import('@/test/supabaseMock')).supabaseModuleMock());
 
-vi.mock('@/api/base44Client', () => ({
-  base44: {
-    entities: {
-      FeedbackSubmission: { subscribe },
-      Issue: { subscribe },
-      IssueReport: { subscribe },
-      DuplicateSuggestion: { subscribe },
-      ReporterMessage: { subscribe },
-      ActivityEvent: { subscribe },
-    },
-  },
-}));
+type MockClient = ReturnType<typeof import('@/test/supabaseMock').createSupabaseMock>;
+const mock = supabase as unknown as MockClient;
 
-afterEach(() => {
-  subscribe.mockClear();
-  unsubscribe.mockClear();
-});
+afterEach(() => vi.clearAllMocks());
 
 function wrapper(client: QueryClient) {
   return function Wrapper({ children }: { children: ReactNode }) {
@@ -34,16 +18,19 @@ function wrapper(client: QueryClient) {
   };
 }
 
-test('subscribes to owner entities when enabled and cleans up', () => {
+test('subscribes to every owner table when enabled and removes the channel on unmount', () => {
   const client = new QueryClient();
   const { unmount } = renderHook(() => useOwnerRealtime(true), { wrapper: wrapper(client) });
-  expect(subscribe).toHaveBeenCalled();
+  expect(mock.channel).toHaveBeenCalledTimes(1);
+  const tables = mock._channel.on.mock.calls.map((call) => (call as unknown[])[1] as { table: string });
+  expect(tables.map((filter) => filter.table)).toEqual([...REALTIME_TABLES]);
+  expect(mock._channel.subscribe).toHaveBeenCalled();
   unmount();
-  expect(unsubscribe).toHaveBeenCalled();
+  expect(mock.removeChannel).toHaveBeenCalledWith(mock._channel);
 });
 
 test('does not subscribe when disabled', () => {
   const client = new QueryClient();
   renderHook(() => useOwnerRealtime(false), { wrapper: wrapper(client) });
-  expect(subscribe).not.toHaveBeenCalled();
+  expect(mock.channel).not.toHaveBeenCalled();
 });

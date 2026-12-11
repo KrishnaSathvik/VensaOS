@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Eye, EyeOff } from 'lucide-react';
-import { base44 } from '@/api/base44Client';
+import { supabase } from '@/api/supabaseClient';
 import { Button, Field, Input, Panel } from '@/components/ui';
 import { Brand } from '@/components/Brand';
 import { ConvergenceVisual } from '@/components/ConvergenceVisual';
@@ -14,9 +14,19 @@ const PASSWORD_HINT = 'At least 8 characters. Use a mix of letters and numbers.'
 
 function authErrorMessage(err: unknown): string {
   if (err && typeof err === 'object' && 'message' in err) {
-    return String((err as { message: unknown }).message);
+    const message = String((err as { message: unknown }).message);
+    if (/invalid login credentials/i.test(message)) return 'Email or password is incorrect.';
+    if (/email not confirmed/i.test(message)) return 'Verify your email before signing in.';
+    if (/rate limit/i.test(message)) return 'Too many attempts. Please wait a few minutes and try again.';
+    return message;
   }
   return 'Something went wrong. Please try again.';
+}
+
+/** Supabase returns `{ error }` instead of throwing; normalise to the throw-based flow below. */
+function ensure<T extends { error: unknown }>(result: T): T {
+  if (result.error) throw result.error;
+  return result;
 }
 
 function passwordRequirementError(password: string): string | null {
@@ -46,7 +56,7 @@ export function AuthPanel() {
     setBusy(true);
     setError(null);
     try {
-      await base44.auth.loginViaEmailPassword(email, password);
+      ensure(await supabase.auth.signInWithPassword({ email, password }));
       await refreshUser();
     } catch (err) {
       setError(authErrorMessage(err));
@@ -64,8 +74,16 @@ export function AuthPanel() {
     setBusy(true);
     setError(null);
     try {
-      await base44.auth.register({ email, password });
-      setNotice('Check your email for a verification code.');
+      const { data } = ensure(await supabase.auth.signUp({
+        email,
+        password,
+        options: { emailRedirectTo: `${window.location.origin}/app` },
+      }));
+      if (data.session) {
+        await refreshUser();
+        return;
+      }
+      setNotice('Check your email for a verification code or confirmation link.');
       setMode('verify');
     } catch (err) {
       setError(authErrorMessage(err));
@@ -78,8 +96,7 @@ export function AuthPanel() {
     setBusy(true);
     setError(null);
     try {
-      await base44.auth.verifyOtp({ email, otpCode: otp });
-      await base44.auth.loginViaEmailPassword(email, password);
+      ensure(await supabase.auth.verifyOtp({ email, token: otp.trim(), type: 'signup' }));
       await refreshUser();
     } catch (err) {
       setError(authErrorMessage(err));

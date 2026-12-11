@@ -31,7 +31,7 @@ test('interactive demo is honestly labeled and exposes the workspace walkthrough
   expect(screen.getByRole('tab', { name: '1' })).toBeInTheDocument();
 
   fireEvent.click(screen.getAllByRole('button', { name: /Open the grouped issue/i })[0]!);
-  expect(screen.getByText(/Base44 managed InvokeLLM/i)).toBeVisible();
+  expect(screen.getByText(/Claude classification with validated output/i)).toBeVisible();
   expect(screen.getByText('How VensaOS understood this')).toBeVisible();
   expect(screen.getByLabelText(/Public message/i)).toBeVisible();
   expect(screen.getByLabelText(/Internal note/i)).toBeVisible();

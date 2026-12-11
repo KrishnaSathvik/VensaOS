@@ -5,7 +5,7 @@ import { vi } from 'vitest';
 import { OwnerResolvedPage } from '@/pages/OwnerResolvedPage';
 import { listMyIssues } from '@/lib/api';
 
-vi.mock('@/api/base44Client',()=>({base44:{entities:{Issue:{subscribe:vi.fn(()=>()=>undefined)}}}}));
+vi.mock('@/api/supabaseClient', async () => (await import('@/test/supabaseMock')).supabaseModuleMock());
 vi.mock('@/lib/api',()=>({
   listMyIssues:vi.fn(),
   listMyProjects:vi.fn().mockResolvedValue([{id:'p1',name:'TrailVerse',slug:'trailverse'}]),

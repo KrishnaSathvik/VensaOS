@@ -22,7 +22,7 @@ Single narrative for landing + `/demo` (already seeded as TrailVerse Demo):
 
 **Remove** the coupon / checkout / FI-7K2M9A story from landing (`ConvergenceVisual`, evidence section).
 
-**Out of scope for story:** Base44 seed slug (`trailverse-demo`), user’s Groceries test board, OG image unless it still shows a wrong brand/story.
+**Out of scope for story:** demo seed slug (`trailverse-demo`), user’s Groceries test board, OG image unless it still shows a wrong brand/story.
 
 ## Shared kit
 
@@ -66,7 +66,7 @@ Nav still maps Overview / Inbox / Issues / Resolved; Inbox opens the exceptions 
 
 - **Mocks only** — Do not mount `Owner*Page`, `PublicPortalPage`, or `TrackingPage` inside the demo.
 - **Visual fidelity** — Match labels, section structure, and empty/attention copy from the real pages; reuse shared UI primitives (`Badge`, `SeverityBadge`, `StatusBadge`, `Button`) where the demo already does.
-- **Backend fixture** — Keep `base44/shared/demo-fixture.ts` TrailVerse content; only change if demo UI needs a field that the fixture already implies (no schema churn).
+- **Backend fixture** — Keep `supabase/functions/_shared/demo-fixture.ts` TrailVerse content; only change if demo UI needs a field that the fixture already implies (no schema churn).
 
 ## Testing
 

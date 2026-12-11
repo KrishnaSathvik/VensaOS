@@ -1,4 +1,4 @@
-import { canTransition, transitionRequirementError, allowedTransitions } from '../../base44/shared/issue-state-machine';
+import { canTransition, transitionRequirementError, allowedTransitions } from '../../supabase/functions/_shared/issue-state-machine';
 
 test('allows only approved owner workflow transitions', () => {
   expect(canTransition('unreviewed','open')).toBe(true);

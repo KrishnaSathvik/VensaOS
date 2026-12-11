@@ -1,14 +1,15 @@
 import { useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { supabase } from '@/api/supabaseClient';
 
-const ENTITY_NAMES = [
-  'FeedbackSubmission',
-  'Issue',
-  'IssueReport',
-  'DuplicateSuggestion',
-  'ReporterMessage',
-  'ActivityEvent',
+/** Tables in the `supabase_realtime` publication. RLS limits events to the owner's own rows. */
+export const REALTIME_TABLES = [
+  'feedback_submissions',
+  'issues',
+  'issue_reports',
+  'duplicate_suggestions',
+  'reporter_messages',
+  'activity_events',
 ] as const;
 
 const QUERY_ROOTS = new Set([
@@ -34,7 +35,7 @@ function invalidateOwnerQueries(queryClient: ReturnType<typeof useQueryClient>) 
 }
 
 /**
- * Keeps owner dashboard queries fresh via Base44 entity subscribe + visible-tab polling.
+ * Keeps owner dashboard queries fresh via Supabase Realtime (postgres_changes) + visible-tab polling.
  */
 export function useOwnerRealtime(enabled: boolean) {
   const queryClient = useQueryClient();
@@ -49,13 +50,11 @@ export function useOwnerRealtime(enabled: boolean) {
       invalidateOwnerQueries(queryClient);
     };
 
-    const dynamic = base44.entities as unknown as Record<
-      string,
-      { subscribe?: (callback: () => void) => () => void }
-    >;
-    const unsubscribers = ENTITY_NAMES.map((name) => dynamic[name]?.subscribe?.(refresh)).filter(
-      Boolean,
-    ) as Array<() => void>;
+    let channel = supabase.channel(`owner-changes-${Math.random().toString(36).slice(2)}`);
+    for (const table of REALTIME_TABLES) {
+      channel = channel.on('postgres_changes', { event: '*', schema: 'public', table }, refresh);
+    }
+    channel.subscribe();
 
     const onFocus = () => refresh();
     const onVisible = () => {
@@ -69,7 +68,7 @@ export function useOwnerRealtime(enabled: boolean) {
     }, POLL_MS);
 
     return () => {
-      unsubscribers.forEach((unsubscribe) => unsubscribe());
+      void supabase.removeChannel(channel);
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onVisible);
       window.clearInterval(pollId);

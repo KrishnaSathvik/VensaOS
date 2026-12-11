@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { OG_TITLE, TWITTER_TITLE, pageTitle } from '@/lib/brand';
 import { buildHomepageJsonLd, getPublicRouteMetadata } from '@/lib/publicRouteMetadata';
-import { buildCanonicalUrl, CANONICAL_APP_ORIGIN } from '../../base44/shared/configuration';
+import { buildCanonicalUrl, CANONICAL_APP_ORIGIN } from '../../supabase/functions/_shared/configuration';
 
 const JSON_LD_ATTR = 'data-vensaos-jsonld';
 

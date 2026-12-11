@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 const BASE = process.env.AUDIT_BASE_URL ?? 'http://127.0.0.1:5173';
 const OUT = '/tmp/verify-this/responsive-audit';
-const COPY = '/Users/krishnasathvikmantripragada/base44-build/output/audit';
+const COPY = process.env.AUDIT_COPY_DIR ?? 'output/audit';
 const VIEWPORTS = {
   mobile: { width: 390, height: 844 },
   desktop: { width: 1280, height: 800 },

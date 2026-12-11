@@ -9,9 +9,7 @@ vi.mock('@/lib/api', () => ({
   listMyIssues: vi.fn().mockResolvedValue([]),
   listMyProjects: vi.fn().mockResolvedValue([{ id: 'p1', name: 'TrailVerse', slug: 'trailverse' }]),
 }));
-vi.mock('@/api/base44Client', () => ({
-  base44: { entities: { Issue: { subscribe: vi.fn(() => () => undefined) } } },
-}));
+vi.mock('@/api/supabaseClient', async () => (await import('@/test/supabaseMock')).supabaseModuleMock());
 
 test('shows an intentional empty issue state', async () => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });

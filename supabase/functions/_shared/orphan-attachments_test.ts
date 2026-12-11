@@ -1,0 +1,3 @@
+import { assertEquals } from "jsr:@std/assert@1";
+import { identifyOrphanAttachments, logicalAttachmentDeletionPatch } from "./orphan-attachments.ts";
+Deno.test("orphan identification respects submission links, grace period, and logical deletion",()=>{const now=new Date("2026-07-27T12:00:00Z");const rows=[{id:"linked",submission_id:"s1",created_at:"2026-07-20T00:00:00Z"},{id:"orphan",submission_id:null,created_at:"2026-07-20T00:00:00Z"},{id:"recent",submission_id:null,created_at:"2026-07-27T11:00:00Z"},{id:"deleted",submission_id:"x",upload_status:"deleted",created_at:"2026-07-20T00:00:00Z"}];assertEquals(identifyOrphanAttachments(rows,[{id:"s1"}],now).map(row=>row.id),["orphan"]);assertEquals(logicalAttachmentDeletionPatch().storage_path,null);});

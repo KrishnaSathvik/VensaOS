@@ -5,12 +5,7 @@ import { vi } from 'vitest';
 import { OwnerInboxPage } from '@/pages/OwnerInboxPage';
 import { listMyAttachments, listMyDuplicateSuggestions, listMyIssueReports, listMyIssues, listMyReporterMessages, listMySubmissions, processFeedback, reviewGrouping } from '@/lib/api';
 
-vi.mock('@/api/base44Client', () => ({
-  base44: { entities: {
-    FeedbackSubmission: { subscribe: vi.fn(() => () => undefined) }, Issue: { subscribe: vi.fn(() => () => undefined) },
-    IssueReport: { subscribe: vi.fn(() => () => undefined) }, DuplicateSuggestion: { subscribe: vi.fn(() => () => undefined) }, ReporterMessage: { subscribe: vi.fn(() => () => undefined) },
-  } },
-}));
+vi.mock('@/api/supabaseClient', async () => (await import('@/test/supabaseMock')).supabaseModuleMock());
 vi.mock('@/lib/api', () => ({
   listMyProjects: vi.fn().mockResolvedValue([{ id: 'p1', name: 'TrailVerse', slug: 'trailverse' }]),
   listMySubmissions: vi.fn(), listMyIssues: vi.fn(), listMyIssueReports: vi.fn(), listMyDuplicateSuggestions: vi.fn(),

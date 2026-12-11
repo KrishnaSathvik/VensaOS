@@ -2,10 +2,10 @@
 /// <reference types="vite-plugin-pwa/client" />
 
 interface ImportMetaEnv {
-  /** Injected by `base44 dev`; falls back to the built-in app id in production builds. */
-  readonly VITE_BASE44_APP_ID?: string;
-  /** Injected by `base44 dev`; the local backend base URL (e.g. http://localhost:4400). Undefined in production builds. */
-  readonly VITE_BASE44_APP_BASE_URL?: string;
+  /** Optional override of the linked Supabase project URL. */
+  readonly VITE_SUPABASE_URL?: string;
+  /** Optional override of the linked Supabase publishable key. */
+  readonly VITE_SUPABASE_PUBLISHABLE_KEY?: string;
   /** Vercel deployment environment, used only to prevent preview indexing. */
   readonly VITE_VERCEL_ENV?: 'production' | 'preview' | 'development';
 }

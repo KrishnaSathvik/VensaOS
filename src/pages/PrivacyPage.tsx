@@ -3,7 +3,7 @@ import { LegalDocumentLayout, LegalSection } from '@/pages/legal/LegalDocumentLa
 
 export function PrivacyPage() {
   return (
-    <LegalDocumentLayout eyebrow="Legal" title="Privacy Policy" updated="July 28, 2026">
+    <LegalDocumentLayout eyebrow="Legal" title="Privacy Policy" updated="December 11, 2026">
       <LegalSection title="Overview">
         <p>
           VensaOS (“we”, “us”) is a feedback-intelligence product for product teams. This policy
@@ -19,11 +19,9 @@ export function PrivacyPage() {
       <LegalSection title="Information we collect">
         <p>
           <strong className="font-medium text-ink">Account information.</strong> Workspace owners
-          create accounts through Base44 authentication. VensaOS currently supports email and
-          password registration and sign-in. If Google authentication is enabled for the linked
-          Base44 application, Google may process account credentials under Google’s and Base44’s
-          terms. Account data typically includes email address and authentication metadata needed to
-          secure the workspace.
+          create accounts through Supabase Auth. VensaOS currently supports email and password
+          registration with email verification. Account data typically includes email address and
+          authentication metadata needed to secure the workspace.
         </p>
         <p>
           <strong className="font-medium text-ink">Public feedback text.</strong> Reporters may submit
@@ -79,10 +77,11 @@ export function PrivacyPage() {
 
       <LegalSection title="Automated processing and AI">
         <p>
-          Feedback text and related non-sensitive context may be processed by Base44-managed AI
-          services (including InvokeLLM) to help classify reports and suggest grouping. AI output is
-          validated and may fall back to deterministic processing when the model is unavailable or
-          returns invalid results.
+          When AI assistance is enabled, feedback text and related non-sensitive context may be
+          processed by Anthropic’s Claude models through the Anthropic API to help classify reports
+          and suggest grouping. While it is disabled, and whenever the model is unavailable or
+          returns invalid results, VensaOS uses deterministic processing instead. AI output is
+          always validated before it is stored.
         </p>
         <p>
           AI supports the owner; it does not independently make final product decisions. Owners
@@ -102,8 +101,16 @@ export function PrivacyPage() {
         </p>
         <ul className="list-disc space-y-2 pl-5">
           <li>
-            <strong className="font-medium text-ink">Base44</strong> — application backend, data
-            storage, authentication, hosted functions, and AI tooling;
+            <strong className="font-medium text-ink">Supabase</strong> — database, authentication,
+            private file storage, and backend functions;
+          </li>
+          <li>
+            <strong className="font-medium text-ink">Anthropic</strong> — AI classification, only when
+            AI assistance is enabled;
+          </li>
+          <li>
+            <strong className="font-medium text-ink">Resend</strong> — transactional email, only when
+            notification delivery is enabled;
           </li>
           <li>
             <strong className="font-medium text-ink">Vercel</strong> — frontend hosting and delivery of

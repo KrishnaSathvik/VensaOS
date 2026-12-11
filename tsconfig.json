@@ -37,13 +37,11 @@
   },
   "include": [
     "src",
-    "vite.config.ts",
-    "base44/.types/**/*.d.ts",
-    "base44/.types/*.d.ts"
+    "vite.config.ts"
   ],
   "exclude": [
     "node_modules",
     "dist",
-    "base44/functions"
+    "supabase/functions"
   ]
 }

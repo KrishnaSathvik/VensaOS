@@ -5,7 +5,7 @@ import path from 'path';
 import { VitePWA } from 'vite-plugin-pwa';
 import { pwaManifest } from './src/lib/pwaManifest';
 import { applyPublicRouteHtml, PUBLIC_INDEXABLE_ROUTES } from './src/lib/publicRouteMetadata';
-import { CANONICAL_APP_ORIGIN, validateAppBaseUrl } from './base44/shared/configuration';
+import { CANONICAL_APP_ORIGIN, validateAppBaseUrl } from './supabase/functions/_shared/configuration';
 
 function metadataBaseUrl() {
   return validateAppBaseUrl(process.env.APP_BASE_URL?.trim() || CANONICAL_APP_ORIGIN, true);
@@ -50,7 +50,7 @@ export default defineConfig({
       navigateFallback: '/index.html', navigateFallbackDenylist: [/^\/api\//, /^\/functions\//, /^\/auth\//],
       globPatterns: ['**/*.{js,css,html,woff,woff2,png,svg,ico}'],
       runtimeCaching: [
-        { urlPattern: ({ url }) => url.pathname.startsWith('/api/') || url.pathname.startsWith('/functions/') || url.pathname.startsWith('/auth/') || url.hostname.endsWith('base44.app') || url.hostname.endsWith('base44.com'), handler: 'NetworkOnly', method: 'GET' },
+        { urlPattern: ({ url }) => url.pathname.startsWith('/api/') || url.pathname.startsWith('/functions/') || url.pathname.startsWith('/auth/') || url.hostname.endsWith('.supabase.co') || url.hostname.endsWith('.supabase.in'), handler: 'NetworkOnly', method: 'GET' },
         { urlPattern: ({ request, sameOrigin }) => sameOrigin && request.destination === 'image', handler: 'CacheFirst', options: { cacheName: 'feedback-static-images', expiration: { maxEntries: 40, maxAgeSeconds: 2592000 }, cacheableResponse: { statuses: [200] } } },
         { urlPattern: ({ request, sameOrigin }) => sameOrigin && request.destination === 'font', handler: 'CacheFirst', options: { cacheName: 'feedback-fonts', expiration: { maxEntries: 12, maxAgeSeconds: 31536000 }, cacheableResponse: { statuses: [200] } } },
       ],
@@ -65,5 +65,5 @@ export default defineConfig({
     pool: 'threads',
     maxWorkers: 1,
   },
-  build: { rollupOptions: { output: { manualChunks: { 'vendor-react': ['react', 'react-dom', 'react-router-dom'], 'vendor-query': ['@tanstack/react-query'], 'vendor-base44': ['@base44/sdk'] } } } },
+  build: { rollupOptions: { output: { manualChunks: { 'vendor-react': ['react', 'react-dom', 'react-router-dom'], 'vendor-query': ['@tanstack/react-query'], 'vendor-supabase': ['@supabase/supabase-js'] } } } },
 });

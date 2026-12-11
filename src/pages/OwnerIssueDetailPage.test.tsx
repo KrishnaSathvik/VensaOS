@@ -5,15 +5,7 @@ import { vi } from 'vitest';
 import { deliveryIndicator, OwnerIssueDetailPage } from '@/pages/OwnerIssueDetailPage';
 import { getActivityForIssue, getIssue, getReporterMessagesForIssue, getReportsForIssue, getSubmission, listMyIssues, reviewGrouping } from '@/lib/api';
 
-vi.mock('@/api/base44Client', () => ({
-  base44: {
-    entities: {
-      Issue: { subscribe: vi.fn(() => () => undefined) },
-      ReporterMessage: { subscribe: vi.fn(() => () => undefined) },
-      ActivityEvent: { subscribe: vi.fn(() => () => undefined) },
-    },
-  },
-}));
+vi.mock('@/api/supabaseClient', async () => (await import('@/test/supabaseMock')).supabaseModuleMock());
 
 vi.mock('@/lib/api', () => ({
   getIssue: vi.fn(),

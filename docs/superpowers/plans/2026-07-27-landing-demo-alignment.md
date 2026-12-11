@@ -11,7 +11,7 @@
 ## Global Constraints
 
 - Canonical story: TrailVerse Demo / FI-DEMO01 mobile chat / FI-DEMO02 duplicate (no coupon/FI-7K2M9A).
-- Do not change Base44 seed slug or owner app behavior.
+- Do not change the demo seed slug or owner app behavior.
 - Quality gates: `npm run typecheck`, `npm test`, `npm run build`.
 - No commits unless user requests.
 

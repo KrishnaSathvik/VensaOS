@@ -23,6 +23,8 @@ function templateLabel(key: NotificationDelivery['template_key']): string {
       return 'Issue reopened';
     case 'owner_daily_digest':
       return 'Daily digest';
+    case 'owner_weekly_intelligence':
+      return 'Weekly intelligence report';
     default: {
       const _exhaustive: never = key;
       return _exhaustive;
@@ -157,7 +159,7 @@ export function NotificationMenu({ compact = false }: { compact?: boolean }) {
                       </span>
                     </div>
                     <p className="mt-1 text-xs text-ink-muted">
-                      {formatTime(item.created_at ?? item.created_date)}
+                      {formatTime(item.created_at)}
                     </p>
                     {item.last_error_message && (
                       <p className="mt-1 line-clamp-2 text-xs text-critical">{item.last_error_message}</p>

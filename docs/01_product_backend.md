@@ -1,9 +1,9 @@
 # VensaOS
-## Product, Features, End-to-End Flows, Base44 Backend, and Competition Setup
+## Product, Features, End-to-End Flows, Supabase Backend, and Setup
 
 **Document:** 1 of 3  
-**Status:** Competition working specification  
-**Last verified:** July 22, 2026  
+**Status:** VensaOS 2.0 working specification  
+**Last verified:** December 11, 2026  
 **Public product name:** VensaOS
 
 ---
@@ -30,7 +30,7 @@ Instead of leaving every response as an isolated form submission, the backend:
 
 ### Competition demo sentence
 
-> Three users describe the same bug differently; the Base44 backend recognizes the relationship, groups the reports, raises the affected-user count and priority, and updates the dashboard live.
+> Three users describe the same bug differently; the backend recognizes the relationship, groups the reports, raises the affected-user count and priority, and updates the dashboard live.
 
 ---
 
@@ -86,9 +86,9 @@ The reporter can:
 - provide more information later; and
 - confirm whether a resolution fixed the problem.
 
-### 3.3 Team member — post-MVP
+### 3.3 Team member (2.0)
 
-A collaborator invited by the project owner. Team collaboration is not required for the competition MVP, but the data model can retain a `ProjectMember` entity for future expansion.
+A collaborator who joins a project through a single-use invitation link from the owner. Members read every report and issue, triage, group, resolve and use Ask Vensa. Project settings, integrations, API keys, the team list, notifications and deletion remain with the owner.
 
 ---
 
@@ -166,16 +166,30 @@ A collaborator invited by the project owner. Team collaboration is not required 
 - Online/offline indicator
 - Accessible mobile form controls
 
-### 5.2 Explicitly postpone
+### 5.2 VensaOS 2.0 additions (built)
+
+- **Vensa Intelligence Engine:** per-task model routing, budget caps, `ai_runs` cost ledger, offline evaluations, deterministic fallback for every task
+- **Semantic duplicate detection:** heuristics + full-text + `gte-small` embeddings ranked together
+- **Project learning:** owner corrections to classification and grouping inform later reports
+- **Screenshot intelligence:** visible text and errors read from screenshots (when AI is enabled)
+- **Reporter follow-ups:** one targeted clarification question when a report is missing key detail
+- **Engineering briefs** and one-click **GitHub issues** (owner-provided token, encrypted at rest)
+- **Feedback widget** and **ingestion API** with hashed project API keys
+- **Ask Vensa:** natural-language questions answered from the project's issues with citations
+- **Proactive insights:** regressions, spikes, stale high-priority issues, waiting reporters, pending reviews
+- **Regression detection:** reports matching a resolved issue reopen it
+- **Weekly intelligence report** (opt-in email)
+- **Team workspaces:** owner + members via invitation links
+- **MCP server:** read-only tools for coding agents and assistants
+
+### 5.3 Explicitly postpone
 
 - Public voting
 - Public roadmap
-- GitHub synchronization
-- Jira or Linear synchronization
-- Slack integration
+- Jira, Linear or Slack integrations
 - Native screen recording
 - Custom domains
-- Multi-level team permissions
+- Multi-level team permissions beyond owner/member
 - Billing
 - AI-generated code fixes
 - Full customer-support ticketing
@@ -295,102 +309,83 @@ stateDiagram-v2
 
 ---
 
-## 9. Base44 Architecture
+## 9. Supabase Architecture
 
-Base44 is the complete managed backend. The frontend is a React PWA.
+One Supabase Free project (`vensaos`) is the complete backend. The frontend is a React PWA hosted on Vercel.
 
 ```mermaid
 flowchart LR
-    subgraph Client["React + TypeScript PWA"]
+    subgraph Client["React + TypeScript PWA (Vercel)"]
         A["Owner dashboard"]
-        B["Public feedback portal"]
+        B["Public feedback portal / widget"]
         C["Reporter tracking page"]
         D["Offline app shell"]
     end
 
-    subgraph Base44["Base44 Backend"]
-        E["Authentication"]
-        F["Entities / NoSQL data"]
-        G["Deno TypeScript functions"]
-        H["Entity and scheduled automations"]
-        I["Private file storage"]
-        J["Realtime subscriptions"]
-        K["Email / AI integrations"]
+    subgraph Supabase["Supabase (vensaos)"]
+        E["Auth"]
+        F["Postgres + RLS + pgvector"]
+        G["Edge Functions (Deno)"]
+        H["pg_cron scheduled jobs"]
+        I["Private Storage"]
+        J["Realtime"]
+        K["LlmAdapter / email (off until approved)"]
     end
 
     A --> J
     A --> G
     A --> E
     B --> G
-    B --> I
     C --> G
     G --> F
+    G --> I
     H --> G
     G --> K
     F --> J
 ```
 
-### Base44 responsibilities
+### Supabase responsibilities
 
-| Requirement | Base44 capability |
+| Requirement | Supabase capability |
 |---|---|
-| Owner signup and sessions | Authentication |
-| Project, report, issue, and event data | Entities |
-| Public submission validation | Backend function |
-| Screenshot storage | Private file upload |
-| Classification | Backend function + AI provider |
-| Duplicate matching | Backend function |
-| Automatic processing | Entity automation |
-| Critical alerts | Email integration |
-| Daily digest | Scheduled automation |
-| Live dashboard | Entity subscriptions |
-| Per-project access | Row/field security |
-| Elevated internal processing | Service role in hosted functions |
-| Deployment | CLI and hosting |
+| Owner and member sign-in | Auth |
+| Project, report, issue and event data | Postgres tables |
+| Public submission validation | Edge Function |
+| Screenshot storage | Private Storage bucket + signed URLs |
+| Classification, grouping, briefs, Ask | Edge Functions + `LlmAdapter` with deterministic fallback |
+| Semantic search | pgvector + `gte-small`, Postgres full-text search |
+| Automatic processing | Inline from submit/ingest; `process-pending-feedback` retries |
+| Critical alerts, digests, weekly reports | Notification outbox + `pg_cron` |
+| Live dashboard | Realtime `postgres_changes` |
+| Per-project access | RLS, column grants, `access.accessible_project_ids()` |
+| Elevated internal processing | Database connection inside Edge Functions only |
+| Hosting | Vercel (frontend), Supabase (functions) |
 
 ---
 
-## 10. Recommended Repository Structure
+## 10. Repository Structure
 
 ```text
 vensaos/
 ├── src/
-│   ├── app/
-│   ├── api/base44Client.ts
+│   ├── app/                 layout, auth guards, maintenance hook
 │   ├── components/
-│   ├── features/
 │   ├── pages/
-│   ├── hooks/
 │   ├── lib/
-│   ├── styles/
+│   │   ├── supabase.ts      browser client
+│   │   ├── api.ts           typed calls to tables and functions
+│   │   └── database.types.ts  generated from the schema
 │   └── main.tsx
-├── public/
-│   ├── icons/
-│   ├── manifest.webmanifest
-│   └── offline.html
-├── base44/
-│   ├── .app.jsonc
-│   ├── config.jsonc
-│   ├── .types/types.d.ts
-│   ├── auth/config.jsonc
-│   ├── entities/
-│   │   ├── project.jsonc
-│   │   ├── project-member.jsonc
-│   │   ├── feedback-submission.jsonc
-│   │   ├── issue.jsonc
-│   │   ├── issue-report.jsonc
-│   │   ├── duplicate-suggestion.jsonc
-│   │   ├── activity-event.jsonc
-│   │   └── reporter-access.jsonc
+├── public/                  icons, manifest, offline page, widget script
+├── supabase/
+│   ├── config.toml
+│   ├── migrations/          SQL schema, RLS, triggers, cron jobs
+│   ├── tests/               local Postgres stub for Auth/Storage
 │   └── functions/
-│       ├── submit-feedback/
-│       ├── process-feedback/
-│       ├── review-grouping/
-│       ├── update-issue-status/
-│       ├── access-tracking-page/
-│       ├── add-reporter-follow-up/
-│       ├── send-critical-alert/
-│       └── send-daily-digest/
+│       ├── _shared/         runtime, db, AI, retrieval, notifications, MCP
+│       ├── _testing/        Deno tests (mocked AI and email)
+│       ├── _evals/          offline AI evaluation cases
+│       └── <function>/      handler.ts + index.ts per function
 ├── package.json
 ├── vite.config.ts
 └── README.md
@@ -398,9 +393,9 @@ vensaos/
 
 ---
 
-## 11. Base44 Entity Plan
+## 11. Data Model
 
-Entity property names below are a starting contract. Confirm exact JSONC security syntax against the installed Base44 skills and current documentation while implementing.
+Entity names below map to snake_case Postgres tables (`projects`, `project_members`, `feedback_submissions`, `issues`, `issue_reports`, `duplicate_suggestions`, `activity_events`, `reporter_access`, …). Field names are the conceptual contract; the migrations and generated `src/lib/database.types.ts` are authoritative.
 
 ### 11.1 `Project`
 
@@ -495,15 +490,15 @@ competition MVP. Sequential IDs such as `FI-104` introduce unnecessary
 concurrency work under the concurrent-submission demo.
 
 ```text
-Internal identity:   Base44 built-in entity ID (used for all relationships)
+Internal identity:   Postgres uuid primary key (used for all relationships)
 Public issue code:   FI- followed by 6 uppercase Crockford Base32 characters
 Example:             FI-7K2M9A
 ```
 
 Generate the public code inside the backend function (six uppercase Crockford
 Base32 characters), check for collision within the project before creating the
-issue, and store it in `publicCode`. All entity relationships continue to use
-Base44's built-in record ID. See `docs/04_technical_decisions.md` for the exact
+issue, and store it in `public_code`. All relationships use the uuid primary
+key. See `docs/04_technical_decisions.md` for the exact
 generation rule.
 
 ### 11.5 `IssueReport`
@@ -680,8 +675,8 @@ sequenceDiagram
     participant Portal as Public Portal
     participant Upload as Private File Storage
     participant Submit as submit-feedback
-    participant DB as Base44 Entities
-    participant Automation as Entity Automation
+    participant DB as Postgres
+    participant Automation as Inline call / pending retry
     participant Process as process-feedback
     participant AI as AI Provider
     participant Realtime as Realtime Subscription
@@ -843,8 +838,8 @@ Store the contributing factors in `priorityExplanation[]` so the score is always
 
 ```mermaid
 flowchart LR
-    A["Base44 function updates Issue"] --> B["Entity change event"]
-    B --> C["entities.subscribe()"]
+    A["Edge Function updates issue"] --> B["Postgres change"]
+    B --> C["Realtime postgres_changes (RLS-filtered)"]
     C --> D["Owner client receives event"]
     D --> E["Update issue row"]
     D --> F["Update counts"]
@@ -932,7 +927,7 @@ They may not list submissions or issues.
 
 ### Service role
 
-Use the Base44 service role only in hosted backend functions. Every such function must re-check project ownership, allowed action, record relationship, request limits, and sensitive-field exposure.
+Use the privileged database connection only inside Edge Functions. Every such function must re-check project ownership, allowed action, record relationship, request limits, and sensitive-field exposure.
 
 ### Additional controls
 
@@ -976,121 +971,58 @@ The React frontend handles:
 
 ---
 
-## 20. Base44 Setup
+## 20. Supabase Setup
 
 ### Prerequisites
 
-- Node.js 20.19.0 or newer
-- npm
-- Git
-- Base44 account
-- Deno installed for local backend function execution
-- Competition registration completed
+- Node.js 20.19.0 or newer, npm, Git
+- A Supabase account with the free project `vensaos`
+- For local backend checks: PostgreSQL 16 with pgvector (no Docker); Deno is run through `npx`
 
-### Option A — Base44 React template
+### Local development
 
 ```bash
-npx base44@latest create
-```
-
-Choose the React/Vite template when prompted.
-
-### Option B — Add Base44 to an existing Vite project
-
-```bash
-npm create vite@latest vensaos -- --template react-ts
-cd vensaos
+cp .env.example .env.local   # VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY
 npm install
-npm install -g base44@latest
-base44 create
-npm install @base44/sdk
+npm run dev
 ```
 
-Choose **Create a basic project** when prompted.
+### Schema
 
-### Configure `base44/config.jsonc`
-
-```jsonc
-{
-  "name": "vensaos",
-  "description": "Evidence-based product feedback inbox",
-  "site": {
-    "outputDirectory": "dist",
-    "serveCommand": "npm run dev"
-  }
-}
-```
-
-### Create SDK client
-
-Read the app ID from `base44/.app.jsonc`.
-
-```ts
-import { createClient } from "@base44/sdk";
-
-export const base44 = createClient({
-  appId: "YOUR_BASE44_APP_ID"
-});
-```
-
-### Define and push entities
-
-Place schemas under `base44/entities/`.
+Migrations live in `supabase/migrations/`. After each migration, regenerate
+`src/lib/database.types.ts`.
 
 ```bash
-base44 entities push
-base44 types generate
+npm run db:test:reset      # apply stub + migrations to local Postgres
+npm run check:functions    # type-check Edge Functions
+npm run test:functions     # Deno tests, mocked AI and email
+npm run eval:ai            # offline AI evaluations
 ```
 
-### Run locally
+### Build and deploy (requires approval)
 
 ```bash
-base44 dev
-```
-
-Important local behavior:
-
-- entities use an in-memory local database;
-- local data clears when the dev server stops;
-- functions reload locally;
-- file uploads run locally;
-- email/password auth can run locally;
-- realtime subscriptions work locally; and
-- entity and scheduled automations do **not** run locally.
-
-Test processing by calling the function directly during local development, then deploy to verify the real automation trigger.
-
-### Build and deploy
-
-```bash
-npm run build
-base44 deploy
-```
-
-Before submission:
-
-```bash
-base44 entities push
-base44 types generate
 npm run typecheck
+npm test
 npm run build
-base44 deploy
 ```
 
-Use the exact scripts available in the generated project.
+Deploy Edge Functions with the Supabase CLI, set function secrets, add the Vault
+secrets `vensaos_project_url` and `vensaos_cron_secret` so scheduled jobs run, then
+deploy the frontend to Vercel.
 
 ---
 
 ## 21. Environment and Secrets
 
-Store server-only secrets in Base44 backend configuration, never in Vite client environment variables.
+Browser variables (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`) are public.
+Server-only secrets are Edge Function secrets, never Vite variables:
 
-Possible secrets:
+- `APP_BASE_URL`, `CRON_SECRET`, `ABUSE_HASH_SALT`, `INTEGRATION_ENCRYPTION_KEY`
+- `AI_PROVIDER_ENABLED`, `ANTHROPIC_API_KEY`, budget caps, `AI_ROUTE_OVERRIDES`
+- `NOTIFICATION_INTEGRATION_ENABLED`, `RESEND_API_KEY`, sender address
 
-- AI provider API key
-- Email provider configuration if not using built-in email
-- Optional error-monitoring key
-- Optional CAPTCHA secret
+Paid AI and email stay disabled until explicitly approved.
 
 ---
 
@@ -1098,9 +1030,9 @@ Possible secrets:
 
 ### Stage 0 — Foundation
 
-- Create fresh Base44 competition project.
-- Configure React, TypeScript, styles, router, and Base44 client.
-- Push first entity schemas.
+- Create the Supabase project.
+- Configure React, TypeScript, styles, router, and Supabase client.
+- Apply the first migrations.
 - Verify owner authentication.
 
 **Exit condition:** Owner can sign in and create a project record.
@@ -1262,18 +1194,14 @@ Possible secrets:
 
 ---
 
-## 27. Official Base44 References
+## 27. Official References
 
-- [Base44 Developer Platform](https://docs.base44.com/developers/home)
-- [React Quickstart](https://docs.base44.com/developers/backend/quickstart/frameworks/quickstart-with-react)
-- [Backend Features](https://docs.base44.com/developers/backend/overview/features)
-- [Project Structure](https://docs.base44.com/developers/backend/overview/project-structure)
-- [Local Development](https://docs.base44.com/developers/backend/overview/local-dev/local-development-overview)
-- [SDK Data Operations](https://docs.base44.com/developers/references/sdk/getting-started/work-with-data)
-- [SDK Integrations and File Uploads](https://docs.base44.com/developers/references/sdk/docs/type-aliases/integrations)
-- [CLI Overview](https://docs.base44.com/developers/references/cli/get-started/overview)
-- [Dev Build-Off](https://backendcompetition.base44.app/)
-- [Dev Build-Off Terms](https://backendcompetition.base44.app/terms)
+- [Supabase documentation](https://supabase.com/docs)
+- [Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security)
+- [Edge Functions](https://supabase.com/docs/guides/functions)
+- [AI embeddings in Edge Functions](https://supabase.com/docs/guides/functions/ai-models)
+- [pg_cron](https://supabase.com/docs/guides/database/extensions/pg_cron)
+- [Model Context Protocol](https://modelcontextprotocol.io)
 
 ---
 
@@ -1281,7 +1209,7 @@ Possible secrets:
 
 ```mermaid
 flowchart LR
-    A["Public report"] --> B["Base44 validation"]
+    A["Public report"] --> B["Server validation"]
     B --> C["AI classification"]
     C --> D["Duplicate decision"]
     D --> E["Grouped issue"]

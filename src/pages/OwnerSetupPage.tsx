@@ -48,7 +48,6 @@ export function OwnerSetupPage() {
           productUrl: values.productUrl || undefined,
           description: values.description || undefined,
         },
-        user.email,
       );
       setCreated(project);
     } catch {

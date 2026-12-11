@@ -7,6 +7,7 @@ import { formatTime, severityLabel } from '@/lib/format';
 import { Button, SeverityBadge, Skeleton } from '@/components/ui';
 import { NoProjectOnboarding } from '@/components/NoProjectOnboarding';
 import { publicBoardUrl } from '@/lib/appUrls';
+import { VensaIntelligence } from '@/components/VensaIntelligence';
 
 export function OwnerOverviewPage() {
   const { project, isLoading: projectsLoading } = useActiveProject();
@@ -92,6 +93,8 @@ export function OwnerOverviewPage() {
           )}
         </div>
       </section>
+
+      <VensaIntelligence projectId={project.id} />
 
       <section className="border-b border-line py-10">
         <div className="flex flex-wrap items-center justify-between gap-3">

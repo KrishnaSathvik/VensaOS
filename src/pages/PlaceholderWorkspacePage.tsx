@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Copy, Inbox, Plus } from 'lucide-react';
 import {
   Button,
+  Checkbox,
   Dialog,
   EmptyState,
   Field,
@@ -14,9 +15,11 @@ import {
   Toast,
 } from '@/components/ui';
 import { NoProjectOnboarding } from '@/components/NoProjectOnboarding';
-import { apiErrorMessage, deleteProject, listMyProjects, updateProjectSettings } from '@/lib/api';
+import { apiErrorMessage, deleteProject, listMyProjects, updateNotificationSettings, updateProjectSettings } from '@/lib/api';
 import { clearStoredActiveProjectId } from '@/lib/activeProject';
 import { useActiveProject } from '@/lib/useActiveProject';
+import { useCurrentUser } from '@/lib/useCurrentUser';
+import { TeamSection } from '@/components/TeamSection';
 import { publicBoardUrl } from '@/lib/appUrls';
 import type { FeedbackType } from '@/lib/types';
 
@@ -53,12 +56,15 @@ function ProjectSettings() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { project, setActiveProjectId, isLoading } = useActiveProject();
+  const { user, isLoading: userLoading } = useCurrentUser();
   const [name, setName] = useState('');
   const [productUrl, setProductUrl] = useState('');
   const [description, setDescription] = useState('');
   const [copied, setCopied] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [clarificationsEnabled, setClarificationsEnabled] = useState(false);
+  const [weeklyReportEnabled, setWeeklyReportEnabled] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [confirmationName, setConfirmationName] = useState('');
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -68,11 +74,26 @@ function ProjectSettings() {
     setName(project.name);
     setProductUrl(project.product_url ?? '');
     setDescription(project.description ?? '');
+    setClarificationsEnabled(project.reporter_clarifications_enabled === true);
+    setWeeklyReportEnabled(project.weekly_report_enabled === true);
   }, [project]);
 
   const mutation = useMutation({
     mutationFn: async () => {
       if (!project) throw new Error('No project');
+      if (weeklyReportEnabled !== (project.weekly_report_enabled === true)) {
+        await updateNotificationSettings(project.id, {
+          notificationDeliveryEnabled: project.notification_delivery_enabled === true,
+          criticalAlertsEnabled: project.critical_alerts_enabled !== false,
+          ownerReplyAlertsEnabled: project.owner_reply_alerts_enabled !== false,
+          reporterStatusEmailsEnabled: project.reporter_status_emails_enabled !== false,
+          dailyDigestEnabled: project.daily_digest_enabled === true,
+          dailyDigestIncludeEmpty: project.daily_digest_include_empty === true,
+          digestTimezone: project.digest_timezone ?? 'UTC',
+          digestHourLocal: project.digest_hour_local ?? 9,
+          weeklyReportEnabled,
+        });
+      }
       return updateProjectSettings(project.id, {
         name: name.trim(),
         productUrl: productUrl.trim() || undefined,
@@ -80,6 +101,7 @@ function ProjectSettings() {
         feedbackTypesEnabled: (project.feedback_types_enabled as FeedbackType[] | undefined) ?? DEFAULT_TYPES,
         allowAnonymous: project.allow_anonymous !== false,
         collectReporterEmail: project.collect_reporter_email !== false,
+        reporterClarificationsEnabled: clarificationsEnabled,
       });
     },
     onSuccess: async () => {
@@ -121,7 +143,7 @@ function ProjectSettings() {
     onError: (err) => setDeleteError(apiErrorMessage(err)),
   });
 
-  if (isLoading) {
+  if (isLoading || userLoading) {
     return (
       <SettingsFrame>
         <Skeleton className="h-12 w-full" />
@@ -137,6 +159,15 @@ function ProjectSettings() {
         title="Create your first feedback board"
         description="Project settings become available after your first feedback board is created."
       />
+    );
+  }
+
+  // Team members see the team, not the owner's settings.
+  if (user && project.owner_id !== user.id) {
+    return (
+      <SettingsFrame>
+        <TeamSection projectId={project.id} projectName={project.name} />
+      </SettingsFrame>
     );
   }
 
@@ -221,6 +252,38 @@ function ProjectSettings() {
           </div>
         </section>
 
+        <section className="border-t border-line py-8">
+          <p className="fi-eyebrow">Integrations</p>
+          <p className="mt-3 text-sm text-ink-muted">
+            Feedback widget, GitHub issues and the ingestion API live on the{' '}
+            <Link to="/app/integrations" className="font-medium text-ink underline underline-offset-2">Integrations page</Link>.
+          </p>
+        </section>
+
+        <section className="border-t border-line py-8">
+          <p className="fi-eyebrow">Reporter follow-ups</p>
+          <div className="mt-4">
+            <Checkbox
+              label="Ask reporters for missing details"
+              description="When a bug report has no steps to reproduce or expected result, Vensa asks the reporter one question on their tracking page. Their reply appears in your inbox."
+              checked={clarificationsEnabled}
+              onChange={(event) => setClarificationsEnabled(event.target.checked)}
+            />
+          </div>
+        </section>
+
+        <section className="border-t border-line py-8">
+          <p className="fi-eyebrow">Weekly intelligence</p>
+          <div className="mt-4">
+            <Checkbox
+              label="Email me a weekly report"
+              description="Every Monday: new reports, resolved issues, regressions and what needs attention. Sent once notification emails are turned on for this project."
+              checked={weeklyReportEnabled}
+              onChange={(event) => setWeeklyReportEnabled(event.target.checked)}
+            />
+          </div>
+        </section>
+
         {error && (
           <div className="mt-5">
             <InlineError>{error}</InlineError>
@@ -232,6 +295,10 @@ function ProjectSettings() {
           </Button>
         </div>
       </form>
+
+      <div className="mt-4">
+        <TeamSection projectId={project.id} projectName={project.name} />
+      </div>
 
       <section className="mt-4 max-w-3xl border-t border-critical/25 py-8">
         <p className="fi-eyebrow text-critical">Danger zone</p>

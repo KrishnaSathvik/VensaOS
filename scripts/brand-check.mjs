@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { configuredHostedUrlReason } from './brand-policy.mjs';
 
-const roots = /^(src|public|base44|scripts\/demo|docs)\//;
+const roots = /^(src|public|supabase|docs)\//;
 const rootFiles = new Set(['index.html', 'README.md', 'CLAUDE.md', 'RELEASE_NOTES.md', 'package.json', 'package-lock.json', '.env.example', 'vercel.json', 'vite.config.ts', 'tailwind.config.js']);
 const excluded = new Set(['scripts/brand-check.mjs']);
 const tracked = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' }).trim().split('\n').filter(file => file && existsSync(file));
@@ -25,12 +25,11 @@ for (const file of sourceFiles) {
 function isText(buffer) { return !buffer.subarray(0, Math.min(buffer.length, 2048)).includes(0); }
 function context(text, index, length) { return text.slice(Math.max(0, index - 48), Math.min(text.length, index + length + 48)).replace(/\s+/g, ' '); }
 function allowed(file, match, surrounding) {
-  if (file === 'base44/config.jsonc' && match === 'feedback-inbox') return 'Base44 hosted application identity';
+  if (match === 'vensaos' && (surrounding.includes('project_id = "vensaos"') || surrounding.includes('`vensaos` Supabase project'))) return 'Supabase project identifier';
   if (file === 'src/lib/indexedDb.ts' && surrounding.includes('feedback-inbox-local')) return 'stable IndexedDB database name';
   if ((file === 'src/pages/PublicPortalPage.tsx' || file === 'src/app/PwaUpdatePrompt.tsx') && surrounding.includes('feedback-inbox:before-update')) return 'stable draft-preservation browser event';
   if (file === 'README.md' && (match === 'Feedback Inbox' || match === 'feedback-inbox')) return 'explicit historical branding decision';
   if ((file === 'package.json' || file === 'package-lock.json') && match.toLowerCase() === 'vensaos') return 'private package identifier';
-  if (file === 'base44/shared/configuration_test.ts' && match === 'feedback-inbox' && surrounding.includes('.base44.app')) return 'rejected legacy Base44 public-origin test fixture';
   if (file.startsWith('docs/') && match === 'vensaos' && (/npm create|cd vensaos|"name": "vensaos"|vensaos\//.test(surrounding))) return 'documentation of the lowercase package/directory identifier';
   if (file.startsWith('dist/') && (surrounding.includes('feedback-inbox-local') || surrounding.includes('feedback-inbox:before-update'))) return 'built stable client-side technical identifier';
   const hostedUrlReason = configuredHostedUrlReason({ file, match, surrounding, appBaseUrl: process.env.APP_BASE_URL });

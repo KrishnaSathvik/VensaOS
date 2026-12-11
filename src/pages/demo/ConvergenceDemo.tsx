@@ -9,7 +9,7 @@ export function ConvergenceDemo() {
             <p className="mt-2 text-sm">{x}</p>
           </div>
         ))}
-        <p className="mt-5 text-xs text-ink-muted">Representative demo state — not a live model transcript. Live boards use Base44 managed InvokeLLM with deterministic fallback when unavailable.</p>
+        <p className="mt-5 text-xs text-ink-muted">Representative demo state — not a live model transcript. Live boards use Claude-based classification with deterministic fallback when AI is disabled or unavailable.</p>
       </section>
       <section className="p-6">
         <p className="fi-eyebrow">1 normalized issue</p>

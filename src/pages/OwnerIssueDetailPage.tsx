@@ -22,6 +22,9 @@ import {
   markOwnerMessagesRead,
   reviewGrouping,
   updateIssueStatus,
+  apiErrorMessage,
+  createGithubIssue,
+  generateEngineeringBrief,
 } from '@/lib/api';
 import {
   analysisModeLabel,
@@ -46,7 +49,7 @@ import { AttachmentGallery, type GalleryAttachment } from '@/components/Attachme
 import type { AttachmentAccessScope } from '@/lib/attachmentAccess';
 import { aggregateEvidence } from '@/lib/evidence';
 import type { IntelligenceSubmission, IssueStatus, ReporterMessage, WorkflowIssue } from '@/lib/types';
-import { allowedTransitions } from '../../base44/shared/issue-state-machine';
+import { allowedTransitions } from '../../supabase/functions/_shared/issue-state-machine';
 import { PageMetadata } from '@/app/PageMetadata';
 
 export function OwnerIssueDetailPage() {
@@ -413,7 +416,7 @@ export function OwnerIssueDetailPage() {
                         {typeLabel(item.type)} · {link.grouping_method?.replace('_', ' ')}
                       </span>
                       <span className="fi-mono text-[10px] text-ink-faint">
-                        {formatTime(item.created_at ?? item.created_date)}
+                        {formatTime(item.created_at)}
                       </span>
                     </div>
                     <blockquote className="mt-5 break-words border-l-2 border-critical pl-4 text-base leading-7 sm:text-lg sm:leading-8">
@@ -562,6 +565,19 @@ export function OwnerIssueDetailPage() {
               value={primarySubmission?.ai_keywords?.join(', ')}
             />
           </div>
+          {primarySubmission?.ai_screenshot_summary ? (
+            <div className="mt-4 rounded-lg border border-line bg-surface p-3 text-xs leading-5 text-ink-muted">
+              <p className="font-medium text-ink">From the screenshots</p>
+              <p className="mt-1">{primarySubmission.ai_screenshot_summary}</p>
+              {primarySubmission.ai_visible_errors?.length ? (
+                <ul className="mt-2 space-y-1">
+                  {primarySubmission.ai_visible_errors.map((visibleError) => (
+                    <li key={visibleError} className="fi-mono break-words text-ink">{visibleError}</li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
           {primarySubmission?.ai_severity_reasons?.length ? (
             <ul className="mt-4 list-disc space-y-1 pl-5 text-xs text-ink-muted">
               {primarySubmission.ai_severity_reasons.map((itemReason) => (
@@ -584,6 +600,18 @@ export function OwnerIssueDetailPage() {
             }
           />
         </Collapsible>
+
+        <EngineeringBriefSection
+          issueId={issue.id}
+          brief={issue.engineering_brief ?? null}
+          githubIssueUrl={issue.github_issue_url ?? null}
+          onChanged={() =>
+            Promise.all([
+              queryClient.invalidateQueries({ queryKey: ['issue', issueId] }),
+              queryClient.invalidateQueries({ queryKey: ['activity', issueId] }),
+            ])
+          }
+        />
 
         <Collapsible
           open={showEnvironment}
@@ -662,7 +690,7 @@ export function OwnerIssueDetailPage() {
                     {event.public_message ?? event.internal_message ?? event.event_type}
                   </p>
                   <p className="fi-mono mt-1 text-[9px] uppercase text-ink-faint">
-                    {formatTime(event.created_at ?? event.created_date)}
+                    {formatTime(event.created_at)}
                   </p>
                 </div>
               ))
@@ -953,7 +981,7 @@ function ConversationMessage({ message }: { message: ReporterMessage }) {
           <span aria-label="Unread" className="h-2 w-2 rounded-full bg-critical" />
         )}
         <span className="fi-mono ml-auto text-[9px] text-ink-faint">
-          {formatTime(message.created_at ?? message.created_date)}
+          {formatTime(message.created_at)}
         </span>
       </div>
       <p className="mt-3 whitespace-pre-wrap text-sm leading-6">{message.body}</p>
@@ -973,4 +1001,79 @@ export function deliveryIndicator(status: string, errorCode?: string) {
   if (status === 'failed' || status === 'dead_letter') return 'Email failed';
   if (status === 'skipped' && errorCode === 'preference_disabled') return 'Reporter did not opt in';
   return 'Email skipped';
+}
+
+function EngineeringBriefSection({
+  issueId,
+  brief,
+  githubIssueUrl,
+  onChanged,
+}: {
+  issueId: string;
+  brief: string | null;
+  githubIssueUrl: string | null;
+  onChanged: () => Promise<unknown>;
+}) {
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const generate = useMutation({
+    mutationFn: () => generateEngineeringBrief(issueId),
+    onSuccess: async () => {
+      setError(null);
+      await onChanged();
+    },
+    onError: (err) => setError(apiErrorMessage(err)),
+  });
+  const github = useMutation({
+    mutationFn: () => createGithubIssue(issueId),
+    onSuccess: async () => {
+      setError(null);
+      await onChanged();
+    },
+    onError: (err) => setError(apiErrorMessage(err)),
+  });
+  return (
+    <Section eyebrow="Hand-off" title="Engineering brief">
+      <p className="text-sm text-ink-muted">
+        A summary an engineer can act on, built from every grouped report. Reporter identities are never included.
+      </p>
+      <div className="mt-4 flex flex-wrap gap-3">
+        <Button type="button" variant="secondary" disabled={generate.isPending} onClick={() => generate.mutate()}>
+          {generate.isPending ? 'Writing brief…' : brief ? 'Refresh brief' : 'Create brief'}
+        </Button>
+        {brief && (
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={async () => {
+              await navigator.clipboard.writeText(brief);
+              setCopied(true);
+            }}
+          >
+            {copied ? 'Copied' : 'Copy brief'}
+          </Button>
+        )}
+        {githubIssueUrl ? (
+          <a href={githubIssueUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center text-sm font-medium underline underline-offset-2">
+            View GitHub issue
+          </a>
+        ) : (
+          <Button type="button" variant="secondary" disabled={github.isPending} onClick={() => github.mutate()}>
+            {github.isPending ? 'Creating…' : 'Create GitHub issue'}
+          </Button>
+        )}
+      </div>
+      {error && (
+        <div className="mt-4">
+          <InlineError>{error}</InlineError>
+          {error.includes('Integrations') && (
+            <Link to="/app/integrations" className="mt-2 inline-block text-sm underline underline-offset-2">Open Integrations</Link>
+          )}
+        </div>
+      )}
+      {brief && (
+        <pre className="fi-mono mt-5 max-h-96 overflow-auto whitespace-pre-wrap rounded-lg border border-line bg-surface p-4 text-xs leading-5">{brief}</pre>
+      )}
+    </Section>
+  );
 }

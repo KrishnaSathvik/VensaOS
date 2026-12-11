@@ -1,0 +1,98 @@
+project_id = "vensaos"
+
+[functions.access-tracking-page]
+verify_jwt = false
+
+[functions.add-reporter-follow-up]
+verify_jwt = false
+
+[functions.confirm-resolution]
+verify_jwt = false
+
+[functions.delete-project]
+verify_jwt = false
+
+[functions.disable-reporter-email-consent]
+verify_jwt = false
+
+[functions.dispatch-notification]
+verify_jwt = false
+
+[functions.get-attachment-access]
+verify_jwt = false
+
+[functions.get-public-project]
+verify_jwt = false
+
+[functions.get-reporter-attachment-access]
+verify_jwt = false
+
+[functions.maintain-demo]
+verify_jwt = false
+
+[functions.mark-owner-messages-read]
+verify_jwt = false
+
+[functions.process-feedback]
+verify_jwt = false
+
+[functions.process-notification-queue]
+verify_jwt = false
+
+[functions.retry-notification]
+verify_jwt = false
+
+[functions.review-grouping]
+verify_jwt = false
+
+[functions.run-free-maintenance]
+verify_jwt = false
+
+[functions.send-daily-digests]
+verify_jwt = false
+
+[functions.submit-feedback]
+verify_jwt = false
+
+[functions.update-issue-status]
+verify_jwt = false
+
+[functions.update-notification-settings]
+verify_jwt = false
+
+[functions.upload-feedback-attachment]
+verify_jwt = false
+
+[functions.process-pending-feedback]
+verify_jwt = false
+
+[functions.generate-engineering-brief]
+verify_jwt = false
+
+[functions.manage-integration]
+verify_jwt = false
+
+[functions.create-github-issue]
+verify_jwt = false
+
+[functions.manage-api-keys]
+verify_jwt = false
+
+[functions.ingest-feedback]
+verify_jwt = false
+
+
+[functions.ask-vensa]
+verify_jwt = false
+
+[functions.get-insights]
+verify_jwt = false
+
+[functions.send-weekly-reports]
+verify_jwt = false
+
+[functions.mcp]
+verify_jwt = false
+
+[functions.manage-team]
+verify_jwt = false

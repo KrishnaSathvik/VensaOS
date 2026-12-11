@@ -301,6 +301,7 @@ export function PublicPortalPage() {
         reporterEmail: formValues.reporterEmail || undefined,
         emailUpdatesEnabled: formValues.emailUpdatesEnabled,
         website: formValues.website,
+        channel: new URLSearchParams(window.location.search).get('source') === 'widget' ? 'widget' : undefined,
         attachmentIds,
         contextIncluded: includeEnvironment,
         browserName: includeEnvironment ? environment.browserName : undefined,
