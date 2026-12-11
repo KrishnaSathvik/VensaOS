@@ -24,3 +24,6 @@ playwright-report/
 
 # Local verification probes
 scratch/
+
+# Supabase CLI cache
+supabase/.temp/
